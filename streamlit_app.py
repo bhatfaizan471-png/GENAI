@@ -20,6 +20,7 @@ from src.llm_service import (
     detect_default_provider,
     export_conversation_json,
     export_conversation_markdown,
+    get_configured_providers,
     invoke_chat_response,
     read_uploaded_attachment,
     resolve_api_key,
@@ -163,13 +164,8 @@ def init_session_state() -> None:
         st.session_state.conversations = {first_id: _new_conversation()}
         st.session_state.active_chat_id = first_id
 
-    if "user_api_keys" not in st.session_state:
-        st.session_state.user_api_keys = {}
-
     if "provider" not in st.session_state:
-        st.session_state.provider = detect_default_provider(
-            st.session_state.user_api_keys
-        )
+        st.session_state.provider = detect_default_provider()
 
     if "model_name" not in st.session_state:
         st.session_state.model_name = PROVIDERS[st.session_state.provider].default_model
@@ -222,47 +218,6 @@ def _format_meta_caption(meta: dict[str, Any] | None) -> str:
     if in_tok is not None and out_tok is not None:
         parts.append(f"{in_tok + out_tok} tokens")
     return " · ".join(p for p in parts if p)
-
-
-@st.dialog("Configure API key")
-def open_api_key_dialog() -> None:
-    """Fallback modal when no server key is configured in Streamlit Secrets."""
-    provider_names = list(PROVIDERS.keys())
-    selected_provider = st.selectbox(
-        "Provider",
-        provider_names,
-        index=provider_names.index(st.session_state.provider),
-        key="dialog_provider",
-    )
-    spec = PROVIDERS[selected_provider]
-    existing = st.session_state.user_api_keys.get(selected_provider, "")
-    entered_key = st.text_input(
-        f"{selected_provider} API key ({spec.env_var})",
-        value=existing,
-        type="password",
-        placeholder="Paste your API key...",
-        help="Stored only in your current browser session memory.",
-    )
-    if spec.docs_url:
-        st.caption(f"Get a key from [{selected_provider}]({spec.docs_url}).")
-
-    with st.container(horizontal=True, horizontal_alignment="right"):
-        if st.button("Cancel", key="dialog_cancel"):
-            st.rerun()
-        if st.button("Save key", type="primary", icon=":material/key:", key="dialog_save"):
-            key_widget_id = f"sidebar_key_{selected_provider}"
-            if entered_key.strip():
-                cleaned = entered_key.strip()
-                st.session_state.user_api_keys[selected_provider] = cleaned
-                st.session_state[key_widget_id] = cleaned
-                st.session_state.provider = selected_provider
-                st.session_state.model_name = spec.default_model
-                st.session_state.model_select = spec.default_model
-                st.toast(f"{selected_provider} key saved for this session.")
-            else:
-                st.session_state.user_api_keys.pop(selected_provider, None)
-                st.session_state[key_widget_id] = ""
-            st.rerun()
 
 
 def render_sidebar(active_chat: dict[str, Any]) -> tuple[str, str]:
@@ -323,7 +278,11 @@ def render_sidebar(active_chat: dict[str, Any]) -> tuple[str, str]:
         st.space("small")
 
         with st.expander("Model & settings", icon=":material/tune:", expanded=False):
-            provider_names = list(PROVIDERS.keys())
+            provider_names = get_configured_providers()
+            if st.session_state.provider not in provider_names:
+                st.session_state.provider = provider_names[0]
+                st.session_state.model_name = PROVIDERS[provider_names[0]].default_model
+
             chosen_provider = st.selectbox(
                 "Provider",
                 options=provider_names,
@@ -400,39 +359,8 @@ def render_sidebar(active_chat: dict[str, Any]) -> tuple[str, str]:
                 key="stream_toggle",
             )
 
-            _, detected_source = resolve_api_key(
-                spec.env_var,
-                st.session_state.user_api_keys.get(st.session_state.provider, ""),
-            )
-            if detected_source in ("missing", "session"):
-                key_widget_id = f"sidebar_key_{st.session_state.provider}"
-                st.session_state.setdefault(
-                    key_widget_id,
-                    st.session_state.user_api_keys.get(st.session_state.provider, ""),
-                )
-                session_key = st.text_input(
-                    f"{spec.env_var} (session key)",
-                    type="password",
-                    placeholder="Paste key...",
-                    key=key_widget_id,
-                )
-                if session_key.strip():
-                    st.session_state.user_api_keys[st.session_state.provider] = session_key.strip()
-                else:
-                    st.session_state.user_api_keys.pop(st.session_state.provider, None)
-
-            if spec.supports_base_url:
-                st.session_state.custom_base_url = st.text_input(
-                    "Custom base URL (optional)",
-                    placeholder="https://api.openai.com/v1",
-                    key="base_url_input",
-                )
-
     spec = PROVIDERS[st.session_state.provider]
-    return resolve_api_key(
-        spec.env_var,
-        st.session_state.user_api_keys.get(st.session_state.provider, ""),
-    )
+    return resolve_api_key(spec.env_var)
 
 
 def render_header(active_chat: dict[str, Any], key_source: str) -> None:
@@ -487,17 +415,10 @@ def render_header(active_chat: dict[str, Any], key_source: str) -> None:
 
     if key_source == "missing":
         with st.container(key="missing_key_card", border=True):
-            with st.container(horizontal=True, vertical_alignment="center"):
-                st.markdown(
-                    f"Server key `{PROVIDERS[st.session_state.provider].env_var}` is not set in deployment **Secrets** yet."
-                )
-                if st.button(
-                    "Enter key",
-                    type="primary",
-                    icon=":material/key:",
-                    key="inline_add_key_btn",
-                ):
-                    open_api_key_dialog()
+            st.warning(
+                f"App owner: add `{PROVIDERS[st.session_state.provider].env_var}` in Streamlit Cloud → Settings → Secrets.",
+                icon=":material/settings:",
+            )
 
 
 def render_empty_state() -> None:

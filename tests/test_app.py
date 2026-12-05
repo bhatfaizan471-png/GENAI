@@ -133,7 +133,11 @@ class TestStreamlitApp(unittest.TestCase):
             self.assertNotIn("sidebar_key_Groq", sidebar_keys)
 
     def test_provider_and_persona_switching(self) -> None:
-        with patch.dict(os.environ, self._clean_env(), clear=False):
+        with patch.dict(
+            os.environ,
+            {"GROQ_API_KEY": "k1", "GOOGLE_API_KEY": "k2"},
+            clear=False,
+        ):
             at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
             at.sidebar.selectbox(key="provider_select").select("Google Gemini").run()
             self.assertFalse(at.exception)
@@ -188,22 +192,13 @@ class TestStreamlitApp(unittest.TestCase):
             at = AppTest.from_file(self.LEGACY_APP_PATH, default_timeout=15).run()
             self.assertFalse(at.exception)
 
-    def test_session_key_entry_persists(self) -> None:
-        with (
-            patch.dict(os.environ, self._clean_env(), clear=False),
-            patch("src.llm_service.create_chat_model", return_value=_FakeLLM()),
-        ):
+    def test_only_configured_providers_are_listed(self) -> None:
+        env_only_groq = {**self._clean_env(), "GROQ_API_KEY": "gsk_server"}
+        with patch.dict(os.environ, env_only_groq, clear=False):
             at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
-            at.sidebar.text_input(key="sidebar_key_Groq").set_value("gsk_test_123").run()
             self.assertFalse(at.exception)
-            self.assertEqual(at.session_state["user_api_keys"]["Groq"], "gsk_test_123")
-
-            at.sidebar.toggle(key="stream_toggle").set_value(False).run()
-            at.chat_input[0].set_value("Ping").run()
-            self.assertFalse(at.exception)
-            self.assertFalse(at.warning)
-            aid = at.session_state["active_chat_id"]
-            self.assertEqual(len(at.session_state["conversations"][aid]["messages"]), 2)
+            self.assertEqual(at.sidebar.selectbox(key="provider_select").options, ["Groq"])
+            self.assertEqual(at.sidebar.text_input, [])
 
 
 if __name__ == "__main__":

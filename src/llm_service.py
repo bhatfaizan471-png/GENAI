@@ -182,6 +182,14 @@ def detect_default_provider(user_keys: Mapping[str, str] | None = None) -> str:
     return "Groq"
 
 
+def get_configured_providers() -> list[str]:
+    """Return provider names that have a server/environment key configured."""
+    configured = [
+        name for name, spec in PROVIDERS.items() if resolve_api_key(spec.env_var)[0]
+    ]
+    return configured or ["Groq"]
+
+
 def extract_text_from_content(content: Any) -> str:
     """Normalize LangChain message/chunk content (str or list of content blocks)."""
     if content is None:
