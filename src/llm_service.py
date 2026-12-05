@@ -8,11 +8,12 @@ import time
 from collections.abc import Generator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent / ".env")
 
 
 @dataclass(frozen=True)
@@ -141,12 +142,15 @@ def _read_st_secret(key: str) -> str:
         import streamlit as st
 
         secrets = st.secrets
-        if key in secrets:
-            return str(secrets[key]).strip()
-        if "api_keys" in secrets and isinstance(secrets["api_keys"], Mapping):
-            nested = secrets["api_keys"]
-            if key in nested:
-                return str(nested[key]).strip()
+        for candidate in (key, key.lower()):
+            if candidate in secrets:
+                return str(secrets[candidate]).strip()
+        for section_name in ("api_keys", "secrets"):
+            if section_name in secrets and isinstance(secrets[section_name], Mapping):
+                nested = secrets[section_name]
+                for candidate in (key, key.lower()):
+                    if candidate in nested:
+                        return str(nested[candidate]).strip()
     except Exception:
         return ""
     return ""

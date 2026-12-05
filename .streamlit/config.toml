@@ -6,62 +6,37 @@ maxUploadSize = 10
 gatherUsageStats = false
 
 [theme]
+base = "light"
+primaryColor = "#6B2418"
+backgroundColor = "#F5E9D3"
+secondaryBackgroundColor = "#EDE0C8"
+codeBackgroundColor = "#EFE4CE"
+textColor = "#23140E"
+codeTextColor = "#23140E"
+borderColor = "#D8C3A5"
+linkColor = "#6B2418"
+greenColor = "#3A6B35"
+orangeColor = "#B87324"
+redColor = "#9E2A2B"
+blueColor = "#4A5D73"
+violetColor = "#6B2418"
+grayColor = "#6E5A4F"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "12px"
+buttonRadius = "10px"
+linkUnderline = false
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
 baseFontSize = 15
 baseFontWeight = 400
 codeFontSize = "0.875rem"
-baseRadius = "10px"
-buttonRadius = "8px"
-linkUnderline = false
-showWidgetBorder = true
-showSidebarBorder = true
 
-[theme.light]
-primaryColor = "#4f46e5"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f8fafc"
-codeBackgroundColor = "#f1f5f9"
-textColor = "#0f172a"
-codeTextColor = "#0f172a"
-borderColor = "#e2e8f0"
-linkColor = "#4f46e5"
-greenColor = "#16a34a"
-orangeColor = "#d97706"
-redColor = "#dc2626"
-blueColor = "#2563eb"
-violetColor = "#7c3aed"
-chartCategoricalColors = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6"]
-
-[theme.light.sidebar]
-backgroundColor = "#f8fafc"
-secondaryBackgroundColor = "#f1f5f9"
-codeBackgroundColor = "#e2e8f0"
-textColor = "#0f172a"
-borderColor = "#e2e8f0"
-primaryColor = "#4f46e5"
-
-[theme.dark]
-primaryColor = "#818cf8"
-backgroundColor = "#09090b"
-secondaryBackgroundColor = "#18181b"
-codeBackgroundColor = "#18181b"
-textColor = "#fafafa"
-codeTextColor = "#e4e4e7"
-borderColor = "#27272a"
-linkColor = "#a5b4fc"
-greenColor = "#22c55e"
-orangeColor = "#f59e0b"
-redColor = "#ef4444"
-blueColor = "#60a5fa"
-violetColor = "#a78bfa"
-chartCategoricalColors = ["#818cf8", "#38bdf8", "#34d399", "#fbbf24", "#f472b6", "#a78bfa"]
-
-[theme.dark.sidebar]
-backgroundColor = "#111114"
-secondaryBackgroundColor = "#18181b"
-codeBackgroundColor = "#27272a"
-textColor = "#fafafa"
-borderColor = "#27272a"
-primaryColor = "#818cf8"
+[theme.sidebar]
+backgroundColor = "#F3E6CE"
+secondaryBackgroundColor = "#E9D8BA"
+codeBackgroundColor = "#E5D3B3"
+textColor = "#23140E"
+borderColor = "#D5BE9C"
+primaryColor = "#6B2418"

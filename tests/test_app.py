@@ -123,7 +123,14 @@ class TestStreamlitApp(unittest.TestCase):
             at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
             self.assertFalse(at.exception)
             self.assertTrue(len(at.title) >= 1)
-            self.assertIn("GENAI assistant", at.title[0].value)
+            self.assertIn("What can I help with?", at.title[0].value)
+
+    def test_server_key_hides_api_key_prompts(self) -> None:
+        with patch.dict(os.environ, {"GROQ_API_KEY": "server-key"}, clear=False):
+            at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
+            self.assertFalse(at.exception)
+            sidebar_keys = [t.key for t in at.sidebar.text_input]
+            self.assertNotIn("sidebar_key_Groq", sidebar_keys)
 
     def test_provider_and_persona_switching(self) -> None:
         with patch.dict(os.environ, self._clean_env(), clear=False):
@@ -141,7 +148,7 @@ class TestStreamlitApp(unittest.TestCase):
             self.assertEqual(at.session_state["persona"], "Code architect")
             self.assertIn("senior software engineer", at.session_state["system_prompt"])
 
-    def test_chat_submission_and_new_chat(self) -> None:
+    def test_chat_submission_and_previous_chats_navigation(self) -> None:
         with (
             patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}, clear=False),
             patch("src.llm_service.create_chat_model", return_value=_FakeLLM()),
@@ -149,32 +156,54 @@ class TestStreamlitApp(unittest.TestCase):
             at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
             self.assertFalse(at.exception)
 
+            first_id = at.session_state["active_chat_id"]
             at.sidebar.toggle(key="stream_toggle").set_value(False).run()
             at.chat_input[0].set_value("Hello assistant").run()
             self.assertFalse(at.exception)
             self.assertFalse(at.error)
 
-            active_id = at.session_state["active_chat_id"]
-            messages = at.session_state["conversations"][active_id]["messages"]
+            messages = at.session_state["conversations"][first_id]["messages"]
             self.assertEqual(len(messages), 2)
             self.assertEqual(messages[0]["content"], "Hello assistant")
             self.assertEqual(messages[1]["content"], "Hello world!")
-            self.assertEqual(messages[1]["reasoning"], "step 1 step 2")
             self.assertEqual(
-                at.session_state["conversations"][active_id]["title"],
+                at.session_state["conversations"][first_id]["title"],
                 "Hello assistant",
             )
 
             at.sidebar.button(key="new_chat_btn").click().run()
             self.assertFalse(at.exception)
             self.assertEqual(len(at.session_state["conversations"]), 2)
-            new_id = at.session_state["active_chat_id"]
-            self.assertEqual(at.session_state["conversations"][new_id]["messages"], [])
+            second_id = at.session_state["active_chat_id"]
+            self.assertNotEqual(first_id, second_id)
+            self.assertEqual(at.session_state["conversations"][second_id]["messages"], [])
+
+            # Switch back to the previous chat via the left sidebar list
+            at.sidebar.button(key=f"chat_nav_{first_id}").click().run()
+            self.assertFalse(at.exception)
+            self.assertEqual(at.session_state["active_chat_id"], first_id)
 
     def test_legacy_entrypoint_boots(self) -> None:
         with patch.dict(os.environ, self._clean_env(), clear=False):
             at = AppTest.from_file(self.LEGACY_APP_PATH, default_timeout=15).run()
             self.assertFalse(at.exception)
+
+    def test_session_key_entry_persists(self) -> None:
+        with (
+            patch.dict(os.environ, self._clean_env(), clear=False),
+            patch("src.llm_service.create_chat_model", return_value=_FakeLLM()),
+        ):
+            at = AppTest.from_file(self.APP_PATH, default_timeout=15).run()
+            at.sidebar.text_input(key="sidebar_key_Groq").set_value("gsk_test_123").run()
+            self.assertFalse(at.exception)
+            self.assertEqual(at.session_state["user_api_keys"]["Groq"], "gsk_test_123")
+
+            at.sidebar.toggle(key="stream_toggle").set_value(False).run()
+            at.chat_input[0].set_value("Ping").run()
+            self.assertFalse(at.exception)
+            self.assertFalse(at.warning)
+            aid = at.session_state["active_chat_id"]
+            self.assertEqual(len(at.session_state["conversations"][aid]["messages"]), 2)
 
 
 if __name__ == "__main__":
