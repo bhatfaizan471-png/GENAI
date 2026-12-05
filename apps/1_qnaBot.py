@@ -1,20 +1,13 @@
-from dotenv import load_dotenv
-load_dotenv()
-from langchain_groq import ChatGroq
-llm = ChatGroq(model_name="openai/gpt-oss-120b")
-import streamlit as st #importing streamlit for creating a web app
-st.title("My personal Chat Bot") #title of the web app
-st.markdown("My Assitant build with langchain and Groq LLM") #description of the web app
-query =st.chat_input("Ask Anything to me...") #taking input from user
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-for messages in st.session_state.messages:
-    role = messages["role"]
-    content =messages["content"]
-    st.chat_message(role).markdown(content)
-if query:
-    st.session_state.messages.append({"role":"user","content":query})
-    st.chat_message("user").markdown(query)
-    res = llm.invoke(st.session_state.messages)
-    st.chat_message("ai").markdown(res.content)
-    st.session_state.messages.append({"role":"ai","content":res.content})
+"""Legacy entry point preserved for compatibility; delegates to streamlit_app.py."""
+
+from __future__ import annotations
+
+import runpy
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+runpy.run_path(str(ROOT_DIR / "streamlit_app.py"), run_name="__main__")
